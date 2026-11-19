@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### Security
+
+- Sandbox base image: python:3.12-slim with Python 3.12.16, a security
+  release. Its `ssl` module refuses certificate chains that use the
+  compromised eMudhra intermediate keys (a second line of defense next to the
+  emSign roots the sandbox already distrusts), and the `tarfile` fix
+  (CVE-2026-114583), a fix in `http.cookiejar`, and an updated bundled
+  libexpat. CVE-2026-115557 is the eMudhra key denylist. The sandbox image changes, so the first Start after updating
+  rebuilds it.
+
 ## 0.4.5 (19 November 2026)
 
 Research with TUFF 10 no longer ends without an answer, and a sandbox package
