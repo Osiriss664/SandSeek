@@ -6,11 +6,20 @@
 
 - Sandbox base image: python:3.12-slim with Python 3.12.16, a security
   release. Its `ssl` module refuses certificate chains that use the
-  compromised eMudhra intermediate keys (a second line of defense next to the
-  emSign roots the sandbox already distrusts), and the `tarfile` fix
-  (CVE-2026-114583), a fix in `http.cookiejar`, and an updated bundled
-  libexpat. CVE-2026-115557 is the eMudhra key denylist. The sandbox image changes, so the first Start after updating
-  rebuilds it.
+  compromised eMudhra intermediate keys (CVE-2026-115557), a second line
+  of defense next to the emSign roots the sandbox already distrusts. It
+  also fixes `tarfile` (CVE-2026-114583) and `http.cookiejar`, and updates
+  its bundled libexpat. The sandbox image changes, so the first Start
+  after updating rebuilds it.
+- Sandbox packages and base image updated:
+  - lxml-html-clean 0.4.5 to 0.4.7, fixing GHSA-vfhw-gfwp-vxfj and other
+    XSS and ReDoS issues in non-default HTML cleaning options.
+  - pypdf 7.0.1 to 7.2.0, which fixes further reports of large memory use on
+    crafted PDFs.
+  - certifi 2026.10.23 to 2026.11.20, which no longer has the emSign C1
+    and C3 roots.
+  - Base image digest rebuilt on 24 November with Debian updates to glibc,
+    zlib and OpenSSL; Debian snapshot 3 December 2026.
 
 ## 0.4.5 (19 November 2026)
 
