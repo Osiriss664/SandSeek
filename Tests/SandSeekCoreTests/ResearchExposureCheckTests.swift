@@ -398,16 +398,25 @@ private final class LocalListener {
     // MARK: the real connector
 
     @Test func theRealConnectorSeesAListenerAndAClosedPort() async throws {
-        let listener = try #require(LocalListener())
         let connector = ResearchTCPConnector()
-        let open = await connector.answer(
-            address: .ipv4(127, 0, 0, 1), port: listener.port, timeout: 2)
-        #expect(open == .accepted)
-        listener.stop()
-        // A closed port on the Mac's own address is refused, which is
-        // different from "no answer".
-        let closed = await connector.answer(
-            address: .ipv4(127, 0, 0, 1), port: listener.port, timeout: 2)
+        // The system hands a closed port back to anyone. Another test running
+        // at the same time can pick it up between stop() and the second
+        // connect, which then reads as "accepted". So a closed port gets a
+        // few tries with a fresh port each time. A real bug (never
+        // "refused") still fails all of them.
+        var closed = ResearchPortAnswer.unknown
+        for _ in 0..<5 {
+            let listener = try #require(LocalListener())
+            let open = await connector.answer(
+                address: .ipv4(127, 0, 0, 1), port: listener.port, timeout: 2)
+            #expect(open == .accepted)
+            listener.stop()
+            // A closed port on the Mac's own address is refused, which is
+            // different from "no answer".
+            closed = await connector.answer(
+                address: .ipv4(127, 0, 0, 1), port: listener.port, timeout: 2)
+            if closed == .refused { break }
+        }
         #expect(closed == .refused)
     }
 
@@ -422,12 +431,20 @@ private final class LocalListener {
     @Test func theRealCheckFindsNoLoopbackListenerOnAFreePort() async throws {
         // End to end with the real connector and the real address list: a
         // port nobody listens on is reported as not running, not as exposed.
-        let listener = try #require(LocalListener())
-        let free = listener.port
-        listener.stop()
-        let report = await ResearchExposureCheck.run(port: free, timeout: 1)
-        #expect(!report.loopbackAnswered)
-        #expect(!report.isExposed)
+        // Another test can grab the freed port at the same moment, so a
+        // port that really is closed gets a few tries with a fresh port.
+        var report: ResearchExposureReport?
+        for _ in 0..<5 {
+            let listener = try #require(LocalListener())
+            let free = listener.port
+            listener.stop()
+            let attempt = await ResearchExposureCheck.run(port: free, timeout: 1)
+            report = attempt
+            if !attempt.loopbackAnswered { break }
+        }
+        let last = try #require(report)
+        #expect(!last.loopbackAnswered)
+        #expect(!last.isExposed)
     }
 }
 
