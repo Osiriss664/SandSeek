@@ -11,15 +11,16 @@
 # The system CA store (what server.py's TLS uses) no longer trusts three emSign
 # roots: ECC Root CA - G3, because intermediates under it had their keys
 # compromised (GHSA-6q48-6c7w-9gw2), and Root CA - C1 and ECC Root CA - C3,
-# which Mozilla retired at the same time. certifi and NSS dropped all three.
-# Drop that step once the snapshot's ca-certificates package no longer ships them.
+# which Mozilla retired at the same time. NSS dropped all three, and so has the
+# pinned certifi. Debian's ca-certificates already leaves out G3; drop the step
+# once it no longer ships the other two (C1 and ECC C3).
 # The build prints the installed versions of nftables and Python so a build log
 # records them. Check the Python patch level there against CVE-2025-6069
 # (html.parser, quadratic) when the digest is updated; the server also runs its
 # HTML fallback parser in a killed-after-timeout child.
-FROM docker.io/library/python:3.12-slim@sha256:a0f57064cbdcd6285fa45f51237ab0b35ea8ebaed06a1f5973e89e19dfb86704
+FROM docker.io/library/python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
 
-ARG DEBIAN_SNAPSHOT=20261025T000000Z
+ARG DEBIAN_SNAPSHOT=20261203T000000Z
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
